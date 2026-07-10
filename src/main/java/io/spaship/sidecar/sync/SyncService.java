@@ -214,9 +214,13 @@ public class SyncService {
                     null : ConfigProvider.getConfig().getValue("curl.proxy.param", String.class);
             var debugCurl = ConfigProvider.getConfig()
                     .getValue("curl.command.debug", String.class).equalsIgnoreCase("true");
+            var userAgentParam = ConfigProvider.getConfig()
+                    .getOptionalValue("sidecar.sync.user.agent", String.class)
+                    .filter(v -> !v.equalsIgnoreCase("na"))
+                    .orElse(null);
 
             //execute curl command
-            var statusCodeOutcome = CurlUtility.with(fullyQualifiedDestPath, debugCurl)
+            var statusCodeOutcome = CurlUtility.with(fullyQualifiedDestPath, debugCurl, userAgentParam)
                     .apply(transformedTargetUrl, fileName, noCacheParam, proxyParam);
             LOG.debug("curl return code is {}", statusCodeOutcome);
 

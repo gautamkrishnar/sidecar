@@ -16,10 +16,13 @@ public class CurlUtility {
     private static final Logger LOG = LoggerFactory.getLogger(CurlUtility.class);
 
     static TriFunction<String, String, Boolean, Integer> execution = CurlUtility::processCommand;
-    static QuadFunction<String, String, String, String, String> command = CurlUtility::constructRemoteFileDownloadCommand;
 
-    public static QuadFunction<String, String, String, String, Integer> with(String executionDirectory, boolean debug) {
-        return command.andThen(res -> execution.apply(res, executionDirectory, debug));
+    public static QuadFunction<String, String, String, String, Integer> with(String executionDirectory, boolean debug,
+                                                                             String userAgentParam) {
+        return (url, fileName, noCacheParam, proxyParam) -> {
+            String cmd = constructRemoteFileDownloadCommand(url, fileName, noCacheParam, proxyParam, userAgentParam);
+            return execution.apply(cmd, executionDirectory, debug);
+        };
     }
 
     static int processCommand(String curlCommand, String executionDirectory, boolean debug) {
@@ -63,13 +66,16 @@ public class CurlUtility {
     }
 
     static String constructRemoteFileDownloadCommand(String url, String fileName,
-                                                     String noCacheParam, String proxyParam) {
+                                                     String noCacheParam, String proxyParam,
+                                                     String userAgentParam) {
         StringBuilder commandBuilder = new StringBuilder();
         commandBuilder.append("curl~-k~");
         if (Objects.nonNull(noCacheParam) && !noCacheParam.isEmpty())
             commandBuilder.append(noCacheParam).append("~");
         if (Objects.nonNull(proxyParam) && !proxyParam.isEmpty())
             commandBuilder.append(proxyParam).append("~");
+        if (Objects.nonNull(userAgentParam) && !userAgentParam.isEmpty())
+            commandBuilder.append("-A~").append(userAgentParam).append("~");
         commandBuilder.append(url).append("~").append("-o~").append(fileName);
 
         return commandBuilder.toString();
